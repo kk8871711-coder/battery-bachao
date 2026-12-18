@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Catch the Target - Peshawar Games</title>
+<style>
+body { margin: 0; font-family: Arial; text-align: center; background: #101827; color: white; }
+h1 { color: #38d9ff; }
+#score, #timer { font-size: 22px; margin: 8px; }
+#game { width: 90%; max-width:380px; height: 400px; margin: auto; background: #202e43; border: 2px solid #38d9ff; border-radius: 15px; position: relative; overflow: hidden; }
+#target { width: 65px; height: 65px; font-size:55px; position: absolute; display: none; cursor: pointer; touch-action: manipulation; display:flex; align-items:center; justify-content:center; }
+button { padding: 14px 30px; margin: 15px; background: #38d9ff; border: none; border-radius: 50px; font-size: 18px; font-weight: bold; }
+#back{display:inline-block;background:#1e293b;color:white;padding:10px 20px;border-radius:50px;text-decoration:none;margin-top:5px}
+</style>
+</head>
+<body>
+<h1>🎯 Catch the Target</h1>
+<div id="score">Score: 0 | Best: 0</div>
+<div id="timer">Time: 30</div>
+<div id="game"><div id="target">🎯</div></div>
+<button onclick="startGame()">▶️ Start Game</button>
+<h2 id="message">Press Start to Play!</h2>
+<a id="back" href="index.html">🏠 Home Wapis</a>
+<script>
+let score = 0;
+let time = 30;
+let playing = false;
+let clock;
+let best = localStorage.getItem('targetBest')||0;
+let target = document.getElementById("target");
+let game = document.getElementById("game");
+document.getElementById("score").textContent = "Score: 0 | Best: "+best;
+function moveTarget() {
+  let maxX = game.clientWidth - target.offsetWidth;
+  let maxY = game.clientHeight - target.offsetHeight;
+  target.style.left = Math.random() * maxX + "px";
+  target.style.top = Math.random() * maxY + "px";
+}
+target.addEventListener("pointerdown", function(e) {
+  e.preventDefault();
+  if (!playing) return;
+  score++;
+  document.getElementById("score").textContent = "Score: " + score + " | Best: " + best;
+  // har 5 score pe target chota = aur mushkil
+  if(score%5==0){ target.style.fontSize = "45px"; }
+  moveTarget();
+});
+function startGame() {
+  clearInterval(clock);
+  score = 0; time = 30; playing = true;
+  document.getElementById("score").textContent = "Score: 0 | Best: " + best;
+  document.getElementById("timer").textContent = "Time: 30";
+  document.getElementById("message").textContent = "Keep Playing! Jaldi Pakro!";
+  target.style.display = "flex";
+  target.style.fontSize = "55px";
+  moveTarget();
+  clock = setInterval(function() {
+    time--;
+    document.getElementById("timer").textContent = "Time: " + time;
+    if (time <= 0) {
+      clearInterval(clock);
+      playing = false;
+      target.style.display = "none";
+      if(score>best){best=score; localStorage.setItem('targetBest',best);}
+      document.getElementById("message").textContent = "Game Over! Your Score: " + score + " | Best: " + best;
+    }
+  }, 1000);
+}
+</script>
+</body>
+</html>
