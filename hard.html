@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>IMPOSSIBLE RUNNER - Hard Game</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#000;color:white;font-family:Arial;text-align:center;overflow:hidden;touch-action:none}
+#top{padding:10px;display:flex;justify-content:space-between;font-size:18px;font-weight:bold}
+#score{color:#facc15}
+canvas{background:#111;display:block;margin:0 auto;border:3px solid red;border-radius:12px;max-width:95vw}
+#msg{font-size:20px;margin-top:8px;color:#f87171;font-weight:bold;min-height:28px}
+#btns{display:flex;justify-content:center;gap:15px;margin-top:10px}
+button{padding:14px 28px;font-size:20px;border:none;border-radius:50px;background:#dc2626;color:white;font-weight:bold}
+#btnR{background:#2563eb} #btnJ{background:#f59e0b}
+#startBtn{background:#22c55e;padding:14px 35px;font-size:20px;margin-top:10px;border:none;border-radius:50px;color:white;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="top"><div>⏱️ Time: <span id="score">0</span>s</div><div>🔥 Speed: <span id="speed">1</span></div><div>🏆 Best: <span id="best">0</span>s</div></div>
+<canvas id="game" width="360" height="480"></canvas>
+<div id="msg">30 Second bacho to PRO ho!</div>
+<div id="btns">
+<button id="btnL">⬅️</button>
+<button id="btnJ">⬆️ JUMP</button>
+<button id="btnR">➡️</button>
+</div>
+<button id="startBtn" onclick="startGame()">▶️ IMPOSSIBLE START</button>
+<script>
+const canvas=document.getElementById('game');
+const ctx=canvas.getContext('2d');
+let p={x:160,y:380,w:30,h:30,vy:0,ground:380,jumping:false};
+let obs=[],score=0,best=localStorage.getItem('best')||0,playing=false,speed=5,spawn=0,startTime=0;
+document.getElementById('best').innerText=best;
+function draw(){
+  ctx.fillStyle='#111'; ctx.fillRect(0,0,360,480);
+  // ground
+  ctx.fillStyle='#22c55e'; ctx.fillRect(0,420,360,5);
+  // player
+  ctx.font='32px Arial'; ctx.fillText('🏃',p.x,p.y+28);
+  // obstacles
+  for(let o of obs){
+    ctx.font='30px Arial'; ctx.fillText(o.e,o.x,o.y);
+  }
+}
+function update(){
+  if(!playing) return;
+  let t=Math.floor((Date.now()-startTime)/1000);
+  score=t;
+  document.getElementById('score').innerText=t;
+  // speed increases every 5 sec - THIS MAKES IT HARD
+  speed=5+Math.floor(t/3)*1.2;
+  document.getElementById('speed').innerText=speed.toFixed(1);
+  spawn++;
+  if(spawn>28){ // very fast spawn = difficult
+    let lane=Math.random();
+    let type=['🚧','🪨','🔥','💣','🚗'][Math.floor(Math.random()*5)];
+    obs.push({x:360,y:lane<0.5?395:360,e:type});
+    spawn=0;
+  }
+  // gravity
+  if(p.jumping){
+    p.y+=p.vy; p.vy+=1.2;
+    if(p.y>=380){p.y=380; p.jumping=false; p.vy=0;}
+  }
+  for(let i=obs.length-1;i>=0;i--){
+    let o=obs[i]; o.x-=speed;
+    // collision - very strict
+    if(o.x>p.x-18 && o.x<p.x+28 && o.y>p.y-5 && o.y<p.y+35){
+      gameOver(t); return;
+    }
+    if(o.x<-40) obs.splice(i,1);
+  }
+  draw();
+  requestAnimationFrame(update);
+}
+function gameOver(t){
+  playing=false;
+  if(t>best){best=t; localStorage.setItem('best',best); document.getElementById('best').innerText=best;}
+  let msg='';
+  if(t<10) msg='Hahaha! 10 second bhi nahi bache! 😂 NOOB!';
+  else if(t<20) msg='Thora acha! Lekin abhi bhi NOOB ho!';
+  else if(t<30) msg='Wah! Almost PRO ho!';
+  else msg='YOU ARE LEGEND! 🏆 30 second bach gaye!';
+  document.getElementById('msg').innerHTML=msg+'<br>Time: '+t+'s | Best: '+best+'s';
+  document.getElementById('startBtn').style.display='inline-block';
+  document.getElementById('startBtn').innerText='🔁 DOBARA TRY KARO';
+}
+function startGame(){
+  p={x:160,y:380,w:30,h:30,vy:0,ground:380,jumping:false};
+  obs=[]; playing=true; speed=5; startTime=Date.now();
+  document.getElementById('msg').innerText='BACHO! BACHO! BACHO!';
+  document.getElementById('startBtn').style.display='none';
+  update();
+}
+function jump(){ if(!p.jumping){p.jumping=true; p.vy=-14;} }
+document.getElementById('btnJ').addEventListener('touchstart',e=>{e.preventDefault(); jump();});
+document.getElementById('btnJ').addEventListener('mousedown',jump);
+let ml=false,mr=false;
+function bind(id,setter){
+  let b=document.getElementById(id);
+  b.addEventListener('touchstart',e=>{e.preventDefault();setter(true)});
+  b.addEventListener('touchend',()=>setter(false));
+  b.addEventListener('mousedown',()=>setter(true));
+  b.addEventListener('mouseup',()=>setter(false));
+}
+bind('btnL',v=>ml=v); bind('btnR',v=>mr=v);
+setInterval(()=>{ if(ml&&p.x>10)p.x-=16; if(mr&&p.x<320)p.x+=16; },30);
+canvas.addEventListener('touchstart',jump);
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft') p.x-=20;
+  if(e.key==='ArrowRight') p.x+=20;
+  if(e.key===' '||e.key==='ArrowUp') jump();
+});
+draw();
+</script>
+</body>
+</html>
